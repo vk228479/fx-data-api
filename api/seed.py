@@ -1,10 +1,11 @@
 """
-Create the gbpusd_1min table and fill one day (27 Oct 2026) with MADE-UP prices - for CI and quick local tries.
+Fill one day (27 Oct 2026) of the gbpusd_1min table with MADE-UP prices - for CI and quick local tries.
 
 The prices are a random walk, not market data (real data isn't published in this repository: see the README).
-The same seed always gives the same day, so tests are repeatable.
+The same seed always gives the same day, so tests are repeatable. The table must exist: run the migrations first.
 
-  DATABASE_URL=postgresql://trader:learn@localhost:5432/fx python api/seed.py     (an EMPTY database)
+  alembic upgrade head
+  python api/seed.py
 """
 
 import os
@@ -12,11 +13,9 @@ import random
 from datetime import datetime
 from datetime import timedelta
 from datetime import timezone
-from pathlib import Path
 
 import psycopg
 
-SCHEMA = Path(__file__).resolve().parent.parent / "schema.sql"
 DAY = datetime(2026, 10, 27, tzinfo=timezone.utc)
 MINUTES = 1430  # a trading day has a few gaps, like the real data
 SPREAD = 0.00006
@@ -40,7 +39,6 @@ def main() -> None:
     url = os.environ.get("DATABASE_URL", "postgresql://trader:learn@localhost:5432/fx")
     rows = synthetic_day()
     with psycopg.connect(url) as conn:
-        conn.execute(SCHEMA.read_text())
         with conn.cursor().copy(
             "COPY gbpusd_1min (ts, bid_open, bid_high, bid_low, bid_close, ask_open, ask_high, ask_low, ask_close,"
             " volume) FROM STDIN"

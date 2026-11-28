@@ -53,6 +53,12 @@ def test_day_summary():
     assert d["range_pips"] > 0
 
 
+def test_migrations_are_at_the_latest_version():
+    assert main.query("SELECT version_num FROM alembic_version")[0]["version_num"] == "0002"
+    # 0002 added a source column; rows that never set it get the default
+    assert main.query("SELECT DISTINCT source FROM gbpusd_1min") == [{"source": "dukascopy"}]
+
+
 def test_saturday_has_no_prices():
     # FX is closed from Friday 22:00 to Sunday 22:00 UTC, so a Saturday has no rows at all (a Sunday has a few)
     assert client.get("/days/2026-10-24").status_code == 404

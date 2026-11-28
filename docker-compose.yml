@@ -1,6 +1,6 @@
-# A local PostgreSQL with the GBP/USD 1-minute table (schema.sql).
+# A local PostgreSQL for the GBP/USD 1-minute table. The table is created by the migrations: alembic upgrade head
 #
-#   docker compose up -d                           start (first start also creates the tables from schema.sql)
+#   docker compose up -d                           start
 #   docker compose exec db psql -U trader -d fx    SQL prompt   (\q to quit, \dt lists tables, \d gbpusd_1min shows one)
 #   docker compose down                            stop (data is kept in the pgdata volume)
 #   docker compose down -v                         stop and DELETE all data
@@ -17,7 +17,6 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./import:/import:ro  # CSV files made by scripts/export_dukascopy.py
 
 volumes:

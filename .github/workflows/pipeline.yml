@@ -36,7 +36,11 @@ jobs:
       - run: pip install -r api/requirements.txt pytest ruff
       - name: Lint
         run: ruff check .
-      - name: Create the table and load a made-up day of prices
+      - name: Migrations - apply all to an empty database
+        run: alembic upgrade head
+      - name: Migrations - every one can be undone and redone
+        run: alembic downgrade base && alembic upgrade head
+      - name: Load a made-up day of prices
         run: python api/seed.py
       - name: API tests
         run: pytest api -v
@@ -53,6 +57,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           echo "Would deploy commit ${GITHUB_SHA::7} to the '$TARGET' environment"
+          echo "  then: alembic upgrade head   (migrations, against this environment's DATABASE_URL)"
           echo "  API_URL (variable, visible): ${API_URL:-not set - add it in Settings > Environments > $TARGET}"
           if [ -n "$DATABASE_URL" ]; then
             echo "  DATABASE_URL (secret): set - GitHub hides it in logs: $DATABASE_URL"
@@ -72,6 +77,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           echo "Would deploy commit ${GITHUB_SHA::7} to the '$TARGET' environment"
+          echo "  then: alembic upgrade head   (migrations, against this environment's DATABASE_URL)"
           echo "  API_URL (variable, visible): ${API_URL:-not set - add it in Settings > Environments > $TARGET}"
           if [ -n "$DATABASE_URL" ]; then
             echo "  DATABASE_URL (secret): set - GitHub hides it in logs: $DATABASE_URL"
@@ -91,6 +97,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           echo "Would deploy commit ${GITHUB_SHA::7} to the '$TARGET' environment"
+          echo "  then: alembic upgrade head   (migrations, against this environment's DATABASE_URL)"
           echo "  API_URL (variable, visible): ${API_URL:-not set - add it in Settings > Environments > $TARGET}"
           if [ -n "$DATABASE_URL" ]; then
             echo "  DATABASE_URL (secret): set - GitHub hides it in logs: $DATABASE_URL"
