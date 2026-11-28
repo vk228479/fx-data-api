@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.ruff.lint.isort]
+force-single-line = true  # one import per line, as in nautilus-fx
+
+[tool.pytest.ini_options]
+testpaths = ["api"]

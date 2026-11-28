@@ -1,0 +1,99 @@
+# Test the API against a throwaway PostgreSQL, then deploy through dev -> uat -> prod.
+# Nothing real is deployed yet (there are no API servers): each deploy job shows which environment it is in and
+# which settings it would use. Prod waits for approval ("Required reviewers" on the prod environment).
+#
+# Runs on every push to main, or by hand: Actions > Pipeline > Run workflow.
+# Settings > Environments: give dev, uat and prod a variable API_URL and a secret DATABASE_URL (made-up values).
+
+name: Pipeline
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:  # a throwaway PostgreSQL just for this run
+        image: postgres:16
+        env:
+          POSTGRES_USER: trader
+          POSTGRES_PASSWORD: learn
+          POSTGRES_DB: fx
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U trader -d fx" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://trader:learn@localhost:5432/fx
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r api/requirements.txt pytest ruff
+      - name: Lint
+        run: ruff check .
+      - name: Create the table and load a made-up day of prices
+        run: python api/seed.py
+      - name: API tests
+        run: pytest api -v
+
+  deploy-dev:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: dev
+    steps:
+      - name: Deploy (practice)
+        env:
+          TARGET: dev
+          API_URL: ${{ vars.API_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          echo "Would deploy commit ${GITHUB_SHA::7} to the '$TARGET' environment"
+          echo "  API_URL (variable, visible): ${API_URL:-not set - add it in Settings > Environments > $TARGET}"
+          if [ -n "$DATABASE_URL" ]; then
+            echo "  DATABASE_URL (secret): set - GitHub hides it in logs: $DATABASE_URL"
+          else
+            echo "  DATABASE_URL (secret): not set - add it in Settings > Environments > $TARGET"
+          fi
+
+  deploy-uat:
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    environment: uat
+    steps:
+      - name: Deploy (practice)
+        env:
+          TARGET: uat
+          API_URL: ${{ vars.API_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          echo "Would deploy commit ${GITHUB_SHA::7} to the '$TARGET' environment"
+          echo "  API_URL (variable, visible): ${API_URL:-not set - add it in Settings > Environments > $TARGET}"
+          if [ -n "$DATABASE_URL" ]; then
+            echo "  DATABASE_URL (secret): set - GitHub hides it in logs: $DATABASE_URL"
+          else
+            echo "  DATABASE_URL (secret): not set - add it in Settings > Environments > $TARGET"
+          fi
+
+  deploy-prod:
+    needs: deploy-uat
+    runs-on: ubuntu-latest
+    environment: prod  # waits here until a required reviewer approves
+    steps:
+      - name: Deploy (practice)
+        env:
+          TARGET: prod
+          API_URL: ${{ vars.API_URL }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          echo "Would deploy commit ${GITHUB_SHA::7} to the '$TARGET' environment"
+          echo "  API_URL (variable, visible): ${API_URL:-not set - add it in Settings > Environments > $TARGET}"
+          if [ -n "$DATABASE_URL" ]; then
+            echo "  DATABASE_URL (secret): set - GitHub hides it in logs: $DATABASE_URL"
+          else
+            echo "  DATABASE_URL (secret): not set - add it in Settings > Environments > $TARGET"
+          fi

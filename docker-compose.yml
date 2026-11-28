@@ -1,0 +1,24 @@
+# A local PostgreSQL with the GBP/USD 1-minute table (schema.sql).
+#
+#   docker compose up -d                           start (first start also creates the tables from schema.sql)
+#   docker compose exec db psql -U trader -d fx    SQL prompt   (\q to quit, \dt lists tables, \d gbpusd_1min shows one)
+#   docker compose down                            stop (data is kept in the pgdata volume)
+#   docker compose down -v                         stop and DELETE all data
+#
+# Reachable only from this PC (127.0.0.1). The password is for this local practice database only.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: trader
+      POSTGRES_PASSWORD: learn
+      POSTGRES_DB: fx
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./import:/import:ro  # CSV files made by scripts/export_dukascopy.py
+
+volumes:
+  pgdata:
