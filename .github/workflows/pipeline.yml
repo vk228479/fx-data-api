@@ -2,12 +2,14 @@
 # Nothing real is deployed yet (there are no API servers): each deploy job shows which environment it is in and
 # which settings it would use. Prod waits for approval ("Required reviewers" on the prod environment).
 #
-# Runs on every push to main, or by hand: Actions > Pipeline > Run workflow.
+# Pull request: tests only (shown on the PR as a tick or a cross). Never deploys.
+# Push to main (e.g. a merged PR), or by hand (Actions > Pipeline > Run workflow): tests, then dev -> uat -> prod.
 # Settings > Environments: give dev, uat and prod a variable API_URL and a secret DATABASE_URL (made-up values).
 
 name: Pipeline
 
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -47,6 +49,7 @@ jobs:
 
   deploy-dev:
     needs: test
+    if: github.event_name != 'pull_request'  # pull requests are tested, never deployed
     runs-on: ubuntu-latest
     environment: dev
     steps:
@@ -67,6 +70,7 @@ jobs:
 
   deploy-uat:
     needs: deploy-dev
+    if: github.event_name != 'pull_request'  # pull requests are tested, never deployed
     runs-on: ubuntu-latest
     environment: uat
     steps:
@@ -87,6 +91,7 @@ jobs:
 
   deploy-prod:
     needs: deploy-uat
+    if: github.event_name != 'pull_request'  # pull requests are tested, never deployed
     runs-on: ubuntu-latest
     environment: prod  # waits here until a required reviewer approves
     steps:
